@@ -1446,16 +1446,16 @@ final class RingLink: NSObject, ObservableObject, CBCentralManagerDelegate, CBPe
         do {
             let key: Data
             if restoring {
-                guard !hasSavedKey,
-      name == "Oura Ring 4" ||
-      (name == "Oura Ring" &&
-       versions?.firmware == "2.12.3")
-else { return } finish("No matching saved key. Setup stopped.")
+                guard hasSavedKey, let saved = try RingKey.existing(for: id) else {
+                    return finish("No matching saved key. Setup stopped.")
                 }
                 key = saved
                 note("Requesting setup after reset with the saved key.")
             } else {
-                guard !hasSavedKey, name == "Oura Ring 4" else { return }
+                guard !hasSavedKey,
+                      (name == "Oura Ring 4" ||
+                       (name == "Oura Ring" && versions?.firmware == "2.12.3"))
+                else { return }
                 key = try RingKey.createOnce(for: id)
                 hasSavedKey = true
                 note("Key saved on this iPhone. Requesting first-time setup.")
@@ -1466,7 +1466,6 @@ else { return } finish("No matching saved key. Setup stopped.")
             finish("Couldn’t save a new key in Keychain. No setup request was sent.")
         }
     }
-
     private func sendAuth(_ data: Data, step: AuthStep) {
         guard let selected, let tx, selected.state == .connected else {
             return finish("The connection ended during setup.")
