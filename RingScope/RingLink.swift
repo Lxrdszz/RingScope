@@ -1192,9 +1192,14 @@ final class RingLink: NSObject, ObservableObject, CBCentralManagerDelegate, CBPe
             if authenticated, !locked {
                 return readModes()
             }
-            if results[.battery] == .locked, results[.heart] == .locked,
-               !authenticated, !hasSavedKey, verificationTarget == nil, fingerprint != nil,
-               sessionKey == nil, name == "Oura Ring 4" {
+            if !authenticated, !hasSavedKey,
+   verificationTarget == nil, fingerprint != nil,
+   sessionKey == nil,
+   ((results[.battery] == .locked &&
+     results[.heart] == .locked &&
+     name == "Oura Ring 4") ||
+    (name == "Oura Ring" &&
+     versions?.firmware == "2.12.3")) {
                 phase = .offerSetup
                 note("First-time setup available for an unclaimed ring")
                 deadline?.invalidate()
@@ -1441,8 +1446,11 @@ final class RingLink: NSObject, ObservableObject, CBCentralManagerDelegate, CBPe
         do {
             let key: Data
             if restoring {
-                guard hasSavedKey, let saved = try RingKey.existing(for: id) else {
-                    return finish("No matching saved key. Setup stopped.")
+                guard !hasSavedKey,
+      name == "Oura Ring 4" ||
+      (name == "Oura Ring" &&
+       versions?.firmware == "2.12.3")
+else { return } finish("No matching saved key. Setup stopped.")
                 }
                 key = saved
                 note("Requesting setup after reset with the saved key.")
